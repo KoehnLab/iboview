@@ -1948,6 +1948,9 @@ void FView3d::wheelEvent(QWheelEvent *event) {
       update();
    } else if (event->modifiers() & Qt::ShiftModifier) {
       d->MoveActiveCol(GetFrameMoveDeltaAmount(double(event->angleDelta().y())/120., event->modifiers()));
+   } else if (event->buttons() == Qt::NoButton) {
+      v->fZoomFactor *= std::pow(1.05f, float(event->angleDelta().y())/120.f);
+      update();
    } else {
       event->ignore();
    }
