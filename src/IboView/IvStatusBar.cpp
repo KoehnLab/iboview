@@ -70,7 +70,7 @@ QString GetStatusStyle(FStatusClass Class)
 
 QString GetStatusStyle1(FStatusClass Class)
 {
-   return QString("FStatusBar{margin: -10px; %1}").arg(GetStatusStyle(Class));
+   return QString("FStatusBar{margin: -10px; %1} FStatusBar QLabel{color: #ffffff}").arg(GetStatusStyle(Class));
 //    // these are some pure colors from http://www.w3schools.com/tags/ref_colorpicker.asp
 //    // hm... maybe I take the android default colors? http://developer.android.com/design/style/color.html
 //    //   seems to be really close to what I chose. Wow, I have style 8).

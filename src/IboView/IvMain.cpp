@@ -36,7 +36,6 @@
 #include <QTimer>
 #include <QProgressDialog>
 #include <QSizePolicy>
-#include <QStyleFactory>
 #include <QClipboard>
 #include <QMessageBox>
 #include <QFileInfo>
@@ -108,7 +107,6 @@ QString s2q(std::string const &s) {
    return QString::fromStdString(s);
 }
 
-static bool s_UseStyleFiles = false;
 bool g_ShowVirtualOrbitals = true;
 int g_nMaxOmpThreads = 1;
 
@@ -2370,7 +2368,7 @@ protected:
    QAbstractButton *m_pAbortButton;
 };
 
-QString HtmlHightlight(QString s) { return "<pre style=\"color:white;\">" + s + "</pre>";  }
+QString HtmlHightlight(QString s) { return "<pre style=\"font-weight:bold;\">" + s + "</pre>";  }
 
 void QMakeWfThread::run()
 {
@@ -2497,19 +2495,6 @@ public:
 //       MainWindow.show();
       // must be done after QApplication object is constructed. Otherwise undeployable
       // on windows ('could not load or find the Qt platform plugin "windows"')
-      if (s_UseStyleFiles) {
-         QApplication::setDesktopSettingsAware(false);
-         QApplication::setStyle(QStyleFactory::create("Fusion"));
-      }
-      if (s_UseStyleFiles) {
-         // load and apply our super cool style sheet 8).
-         // (I could not resist)
-         QFile StyleFile(":/resources/style.qss");
-         StyleFile.open(QFile::ReadOnly);
-         QString Text(StyleFile.readAll());
-         this->setStyleSheet(Text);
-      }
-
       pMainWindow = new IApplication();
 
       // check if we have a startup script to execute. If yes, execut it.
@@ -2913,7 +2898,7 @@ struct FCmdLineArg: public option::Arg
 };
 
 
-enum FOptionIndex { OPTION_Unknown, OPTION_Help, OPTION_ShowVirtuals, OPTION_SkipVirtuals, OPTION_NumThreads, OPTION_ViewAlpha, OPTION_AllowBackfaces, OPTION_UseStyleFile };
+enum FOptionIndex { OPTION_Unknown, OPTION_Help, OPTION_ShowVirtuals, OPTION_SkipVirtuals, OPTION_NumThreads, OPTION_ViewAlpha, OPTION_AllowBackfaces };
 enum FOptionType { OPTTYPE_Other = 0, OPTTYPE_Enable = 1, OPTTYPE_Disable = 2};
 static const option::Descriptor s_OptionDesc[] =
 {
@@ -2923,7 +2908,6 @@ static const option::Descriptor s_OptionDesc[] =
 //    {OPTION_ShowVirtuals, 0,"", "virt-orb", FCmdLineArg::None, "  --virt-orb  \tIf set, also load virtual orbitals from files, not only occupied orbitals." },
    {OPTION_SkipVirtuals, 0,"", "skip-virt", FCmdLineArg::None, "  --skip-virt  \tIf set, virtual orbitals will not be loaded from files." },
    {OPTION_NumThreads, 0, "t", "num-threads", FCmdLineArg::Numeric, "  -t <n>, --num-threads=<n>  \tSet the number of threads to use for computations (requires OpenMP)." },
-   {OPTION_UseStyleFile, OPTTYPE_Disable, "", "disable-style", FCmdLineArg::None, "  --disable-style  \tIf set, disable custom style sheet for widgets. Some colors may look off." },
    {OPTION_ViewAlpha, OPTTYPE_Disable, "", "disable-alpha", FCmdLineArg::None, "  --disable-alpha  \tIf set, disable destination alpha in 3d window (workaround for MacOS window compositing)." },
    {OPTION_AllowBackfaces, OPTTYPE_Disable, "", "disable-backfaces", FCmdLineArg::None, "  --disable-backfaces  \tIf set, disable option to turn on orbital back faces (workaround for MacOS OpenGL driver bugs)." },
    {0,0,0,0,0,0}
@@ -2984,21 +2968,6 @@ int wrapped_main(int &argc, char *argv[])
 //   QApplication::setDesktopSettingsAware(false);
 //   QApplication::setStyle(QStyleFactory::create("Fusion"));
 //#endif
-
-   if (0) {
-      // set a standard scheme in order to check if the style sheet is complete.
-      QApplication::setDesktopSettingsAware(false);
-      QApplication::setStyle(QStyleFactory::create("plastique"));
-      //QApplication::setStyle(QStyleFactory::create("Fusion"));
-      QStringList keys = QStyleFactory::keys();
-      //QMessageBox::information(0, "known styles", keys.join("\n"));
-      //qDebug("known styles:\n" + keys.join("\n"));
-      for (int i = 0; i < keys.size(); ++i)
-          std::cout << keys.at(i).toLocal8Bit().constData() << std::endl;
-   }
-   if (!options[OPTION_UseStyleFile] || options[OPTION_UseStyleFile].last()->type() != OPTTYPE_Disable) {
-      s_UseStyleFiles = true;
-   }
 
    ct::g_BasisSetLibrary.ImportMolproLib(":/bases/minao.libmol");
    ct::g_BasisSetLibrary.ImportMolproLib(":/bases/def2-nzvpp-orb.libmol");

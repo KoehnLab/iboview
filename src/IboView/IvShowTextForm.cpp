@@ -52,7 +52,7 @@ FShowTextForm::FShowTextForm(QString Text_, QString Title_, QString RefFileName_
    connect(ui->pushButton_CopyToClipboard, SIGNAL(clicked(bool)), this, SLOT(copyAll()));
    connect(ui->pushButton_Mystery, SIGNAL(clicked(bool)), this, SLOT(mysteryAction()));
    connect(ui->pushButton_SaveText, SIGNAL(clicked(bool)), this, SLOT(saveText()));
-   setStyleSheet("QTextEdit {background-color: #000; color: #ccc; font-family: monospace;}");
+   setStyleSheet("QTextEdit {font-family: monospace;}");
 
    if (!IvRestoreWindowSize("TextWindow/Size", this))
       IvGuessSubDialogSize(this);

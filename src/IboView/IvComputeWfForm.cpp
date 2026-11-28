@@ -112,7 +112,7 @@ void FComputeWfForm::ToggleIbbaPage(bool Checked)
 
 void FComputeWfForm::SetMemoryText(QString s, FStatusClass Class)
 {
-   ui->label_MemoryGuess->setStyleSheet(QString("QLabel{padding: .2ex; font-size: 12pt; font-weight: bold; %1} QLabel::disabled{background: #444; color:#aaa}").arg(GetStatusStyle(Class)));
+   ui->label_MemoryGuess->setStyleSheet(QString("QLabel{padding: .2ex; font-size: 12pt; font-weight: bold; %1} QLabel::disabled{background: palette(button); color: palette(button-text)}").arg(GetStatusStyle(Class)));
    ui->label_MemoryGuess->setText(s);
 }
 
