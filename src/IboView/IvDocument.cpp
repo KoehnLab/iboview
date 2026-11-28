@@ -714,9 +714,10 @@ void FFrame::MakeOrbitalMatrix(FMatrixView &COrb, FBasisSetPtr &pBasis2, TArray<
       }
       RefOrbitals.push_back(pOrb);
    }
-   if (RefOrbitals.size() == 0) {
-      // no orbitals of the given class exist.
+   if (RefOrbitals.size() == 0 || pBasis2.get() == 0) {
+      // no orbitals of the given class exist, or they have no coefficients in the requested basis.
 //       pBasis2 = 0;
+      RefOrbitals.clear();
       COrb = FMatrixView(0,0,0);
       return;
    }
