@@ -131,6 +131,8 @@ public:
       m_MutexPainting;
    int
       m_UpdateLocked;
+   bool
+      m_KeepFrameAlpha; // set while grabbing the frame buffer for image export
 
    FGlMatrixStack
       TrafoView,
@@ -243,6 +245,7 @@ FViewImpl::FViewImpl(FDocument *pDocument_, FView3d *pView_)
 
    NormalizeCameraPos();
    m_UpdateLocked = 0;
+   m_KeepFrameAlpha = false;
    m_DevicePixelRatio = 1;
    // for Mac retina scaling. Doesn't appear to be needed on either windows or linux.
    m_DevicePixelRatio = int(v->devicePixelRatio());
@@ -1111,6 +1114,14 @@ void FView3d::paintGL() {
          ResetFrameBuffers();
 
       v->RenderScene();
+      if (!v->m_KeepFrameAlpha) {
+         // the window compositor treats our alpha channel as window transparency,
+         // so frames shown on screen need to be opaque.
+         CALL_GL( glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_TRUE) );
+         CALL_GL( glClearColor(0., 0., 0., 1.) );
+         CALL_GL( glClear(GL_COLOR_BUFFER_BIT) );
+         CALL_GL( glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE) );
+      }
       CALL_GL( glFinish() );
       // ^- interesting. That makes everything much *less* sluggish in complex scenes.
       //    maybe this allows for better event compression in QT?
@@ -2674,8 +2685,11 @@ void IView3d::save_png(QString const &FileName){
    bool
       WriteAlpha = m_SaveAlpha,
       Crop = m_CropImages;
+   v->m_KeepFrameAlpha = WriteAlpha;
    QImage
-      img = this->grabFramebuffer();
+      img = this->grabFramebuffer(); // renders a new frame via paintGL()
+   v->m_KeepFrameAlpha = false;
+   update(); // replace the frame buffer content with an opaque frame again
    if (!WriteAlpha)
       // grabFramebuffer() always includes alpha from this surface format; force the
       // image opaque here when WriteAlpha is false.
