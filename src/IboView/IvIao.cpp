@@ -399,9 +399,22 @@ void FFrame::RunIaoAnalysisImpl(FLog &Log, FWfOptions *pWfOptions, bool AllowLoc
       }
       Assign(Scd, S);
       CalcCholeskyFactors(Scd);
-      MakeIaoBasisNew(CIbAC, &*pMinBasis, *pAtoms, &*pBasis, COccAC, S, Scd, IaoFlags, Mem);
-      if (CIbBC.pData != CIbAC.pData) {
-         MakeIaoBasisNew(CIbBC, &*pMinBasis, *pAtoms, &*pBasis, COccBC, S, Scd, IaoFlags, Mem);
+      try {
+         MakeIaoBasisNew(CIbAC, &*pMinBasis, *pAtoms, &*pBasis, COccAC, S, Scd, IaoFlags, Mem);
+         if (CIbBC.pData != CIbAC.pData) {
+            MakeIaoBasisNew(CIbBC, &*pMinBasis, *pAtoms, &*pBasis, COccBC, S, Scd, IaoFlags, Mem);
+         }
+      } catch (std::runtime_error &e) {
+         // without IAOs, the orbitals stay as read from input and can still be displayed.
+         Log.EmitError(fmt::format("Cannot construct the intrinsic atomic orbital basis: {}", e.what()));
+         Log.Write(" The occupied orbitals are probably linearly dependent in the minimal basis."
+                 "\n Check the orbital occupations of the input calculation."
+                 "\n IAO analysis skipped.");
+         IvNotify(NOTIFY_Error, IvFmt("IAO analysis:\tSkipped for '%1', because no intrinsic atomic orbital basis "
+            "can be constructed from its occupied orbitals. Please check the orbital occupations of the input "
+            "calculation.\n\nThe orbitals can still be displayed, but charges and bond orders are not available.",
+            RemovePath(GetFullInputFileName())));
+         return;
       }
 //       TestOverlap("IB[a] vs IB[b] (after construction)", Log, CIbAC, CIbBC, pBasis.get(), Mem);
    }
