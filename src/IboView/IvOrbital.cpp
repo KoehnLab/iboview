@@ -407,7 +407,8 @@ bool MakeIboChangeCurve(TArray<float> &CurveData, uint iRow, FDocument *document
          CurChg = pCurOrb->MakeIaoCharges(g_UseOccupationNumbersForIboChangeCurves, 1.0);
 //       PrintChargeArray(std::cout, "cur charge", RefChg);
       double f = 0;
-      assert(RefChg.size() == CurChg.size());
+      if (CurChg.size() != RefChg.size())
+         return false; // IAO coeffs not made for this frame.
       for (uint iAt = 0; iAt < RefChg.size(); ++ iAt)
          f += sqr(RefChg[iAt] - CurChg[iAt]);
       CurveData[iCol] = 1.0 * std::sqrt(f);
