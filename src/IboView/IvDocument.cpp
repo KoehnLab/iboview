@@ -988,9 +988,9 @@ void FFrame::LinkOrbitalsToPreviousFrame(FFrame *pPrevFrame, ct::FMemoryStack &M
    // for now assume that format of orbitals is equal...
    assert(nBf2 == LastOrb.nRows);
    if (nBf1 != nBf2)
-      return IV_NOTIFY(NOTIFY_Error, "Current and last frame's orbital formats do not match. Currently we do not support aligning them.");
+      return IV_NOTIFY(NOTIFY_Warning, "Current and last frame's orbital formats do not match. Currently we do not support aligning them.");
    if (nOrb1 != nOrb2)
-      return IV_NOTIFY(NOTIFY_Error, "Current and last frame's number of orbitals do not match. Currently we do not support aligning them.");
+      return IV_NOTIFY(NOTIFY_Warning, "Current and last frame's number of orbitals do not match. Currently we do not support aligning them.");
 
    {
       // form the overlap of the last and the current orbitals with respect to the
