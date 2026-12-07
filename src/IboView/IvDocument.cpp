@@ -1026,6 +1026,13 @@ void FFrame::LinkOrbitalsToPreviousFrame(FFrame *pPrevFrame, ct::FMemoryStack &M
                iMaxOrb = i;
             }
          }
+         if (iMaxOrb < 0) {
+            // no unassigned orbital with non-zero overlap (e.g., all of different spin).
+            m_pFrameLog->Write("WARNING: no orbital of {} overlaps with {}/{}. Not linked.",
+                      q2s(this->GetBaseInputFileName()),
+                      q2s(RefOrbitals2[iRef]->GetDesc()), q2s(pPrevFrame->GetBaseInputFileName()));
+            continue;
+         }
 
          FOrbital
             *pLastOrb = RefOrbitals2[iRef],
