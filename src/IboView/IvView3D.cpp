@@ -225,7 +225,7 @@ public:
 
    QPoint iPickBufferPos(int x, int y);
 
-   int
+   qreal
       m_DevicePixelRatio;
 };
 
@@ -563,61 +563,53 @@ void FView3d::ResetFrameBuffers()
    // ^- doesn't work without full format... needs to be accurate enough
    //    to fully represent gl_FragCoord.z.
 
-   v->m_DevicePixelRatio = int(devicePixelRatio()); // may change when moved to another screen
+   v->m_DevicePixelRatio = devicePixelRatio(); // may change when moved to another screen
 
+   QSize FboSize = size()*v->m_DevicePixelRatio;
    // make new frame buffers. in theory this should delete the old ones automagically.
    // (unless I did something wrong)
-   if (1) {
-      v->pMainFbo = new FFrameBuffer("MainFbo", size()*v->m_DevicePixelRatio, true);
-#if 1
-      QSize
-         FboSize = size()*v->m_DevicePixelRatio;
-      if (TransparencyStyle == TRANSSTYLE_DepthPeeling) {
-         // it cannot be done with proper MSAA---at least not without processing
-         // every sample individually (which would save nothing). Do old-school
-         // AA by rendering everything with double resolution explicitly, and
-         // then blit it down.
-         if (m_SuperSample)
-            FboSize = QSize(2*width(), 2*height());
-      }
+   v->pMainFbo = new FFrameBuffer("MainFbo", FboSize, true);
 
-      if (TransparencyStyle == TRANSSTYLE_DepthPeeling) {
-         // we make two frame buffer objects. Both refer to the same color
-         // surface, but they have individual depth buffers.
-         uint
+   if (TransparencyStyle == TRANSSTYLE_DepthPeeling) {
+      // it cannot be done with proper MSAA---at least not without processing
+      // every sample individually (which would save nothing). Do old-school
+      // AA by rendering everything with double resolution explicitly, and
+      // then blit it down.
+      if (m_SuperSample)
+         FboSize *= 2;
+
+      // we make two frame buffer objects. Both refer to the same color
+      // surface, but they have individual depth buffers.
+      uint
 //             nPeelingSamples = nMainFboSamples;
-            nPeelingSamples = 0;
+         nPeelingSamples = 0;
 
-         v->pDpLayer0 = new FFrameBuffer("DpFbo0", FboSize);
-         v->pDpLayer0->Attach(new FFrameBufferAttachment("Dp0/Color", FboSize, GL_COLOR_ATTACHMENT0, nPeelingSamples, GL_RGBA, GL_RGBA, GL_UNSIGNED_BYTE));
-         v->pDpLayer0->Attach(new FFrameBufferAttachment("Dp0/Depth", FboSize, GL_DEPTH_ATTACHMENT, nPeelingSamples, DepthFormat, GL_DEPTH_COMPONENT, GL_FLOAT));
-         v->pDpLayer0->Finalize();
+      v->pDpLayer0 = new FFrameBuffer("DpFbo0", FboSize);
+      v->pDpLayer0->Attach(new FFrameBufferAttachment("Dp0/Color", FboSize, GL_COLOR_ATTACHMENT0, nPeelingSamples, GL_RGBA, GL_RGBA, GL_UNSIGNED_BYTE));
+      v->pDpLayer0->Attach(new FFrameBufferAttachment("Dp0/Depth", FboSize, GL_DEPTH_ATTACHMENT, nPeelingSamples, DepthFormat, GL_DEPTH_COMPONENT, GL_FLOAT));
+      v->pDpLayer0->Finalize();
 
-         v->pDpLayer1 = new FFrameBuffer("DpFbo1", FboSize);
-         v->pDpLayer1->Attach(v->pDpLayer0->Attachments[0]);
+      v->pDpLayer1 = new FFrameBuffer("DpFbo1", FboSize);
+      v->pDpLayer1->Attach(v->pDpLayer0->Attachments[0]);
 //          v->pDpLayer1->Attach(new FFrameBufferAttachment("Dp1/Color", FboSize, GL_COLOR_ATTACHMENT0, nPeelingSamples, GL_RGBA, GL_RGBA, GL_UNSIGNED_BYTE));
-         v->pDpLayer1->Attach(new FFrameBufferAttachment("Dp1/Depth", FboSize, GL_DEPTH_ATTACHMENT, nPeelingSamples, DepthFormat, GL_DEPTH_COMPONENT, GL_FLOAT));
-         v->pDpLayer1->Finalize();
+      v->pDpLayer1->Attach(new FFrameBufferAttachment("Dp1/Depth", FboSize, GL_DEPTH_ATTACHMENT, nPeelingSamples, DepthFormat, GL_DEPTH_COMPONENT, GL_FLOAT));
+      v->pDpLayer1->Finalize();
 
-         // color only.
-         v->pAccFbo2 = new FFrameBuffer("DpFbo1", FboSize);
-         v->pAccFbo2->Attach(new FFrameBufferAttachment("Dp1/Color", FboSize, GL_COLOR_ATTACHMENT0, nPeelingSamples, GL_RGBA, GL_RGBA, GL_UNSIGNED_BYTE));
-         v->pAccFbo2->Finalize();
-      }
-      v->pMainFbo->Bind();
-      CheckGlError("frame buffer setup");
-#endif
+      // color only.
+      v->pAccFbo2 = new FFrameBuffer("DpFbo1", FboSize);
+      v->pAccFbo2->Attach(new FFrameBufferAttachment("Dp1/Color", FboSize, GL_COLOR_ATTACHMENT0, nPeelingSamples, GL_RGBA, GL_RGBA, GL_UNSIGNED_BYTE));
+      v->pAccFbo2->Finalize();
    }
+   v->pMainFbo->Bind();
+   CheckGlError("frame buffer setup");
    // make a smaller resolution frame buffer which we may use to render object IDs for picking.
-   if (1) {
-      QSize
-         PickBufferSize = size()/2;
-      v->pPickFbo = new FFrameBuffer("PickFbo", PickBufferSize);
-      v->pPickFbo->Attach(new FFrameBufferAttachment("Pick/Color", PickBufferSize, GL_COLOR_ATTACHMENT0, 0, GL_RGBA, GL_RGBA, GL_UNSIGNED_BYTE));
-      v->pPickFbo->Attach(new FFrameBufferAttachment("Pick/Depth", PickBufferSize, GL_DEPTH_ATTACHMENT, 0, DepthFormat, GL_DEPTH_COMPONENT, GL_FLOAT));
-      v->pPickFbo->Finalize();
-      CheckGlError("pick buffer setup");
-   }
+   QSize
+      PickBufferSize = FboSize/2;
+   v->pPickFbo = new FFrameBuffer("PickFbo", PickBufferSize);
+   v->pPickFbo->Attach(new FFrameBufferAttachment("Pick/Color", PickBufferSize, GL_COLOR_ATTACHMENT0, 0, GL_RGBA, GL_RGBA, GL_UNSIGNED_BYTE));
+   v->pPickFbo->Attach(new FFrameBufferAttachment("Pick/Depth", PickBufferSize, GL_DEPTH_ATTACHMENT, 0, DepthFormat, GL_DEPTH_COMPONENT, GL_FLOAT));
+   v->pPickFbo->Finalize();
+   CheckGlError("pick buffer setup");
    v->pMainFbo->Bind();
    CheckGlError("FView3d::ResetFrameBuffers (leave)");
 
@@ -1110,7 +1102,7 @@ void FView3d::paintGL() {
 
       // QOpenGLWidget recreates its own FBO without calling resizeGL() when the
       // widget moves to a screen with a different device pixel ratio.
-      if (!v->pMainFbo || v->pMainFbo->hFbo != defaultFramebufferObject() || v->m_DevicePixelRatio != int(devicePixelRatio()))
+      if (!v->pMainFbo || v->pMainFbo->hFbo != defaultFramebufferObject() || v->m_DevicePixelRatio != devicePixelRatio())
          ResetFrameBuffers();
 
       v->RenderScene();
